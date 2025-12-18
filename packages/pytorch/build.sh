@@ -15,8 +15,13 @@ sed -i 's|cpuinfo_log_error|cpuinfo_log_warning|' ${CPUINFO_PATCH}
 grep 'PR_SVE_GET_VL' ${CPUINFO_PATCH} || echo "patched ${CPUINFO_PATCH}"
 tail -20 ${CPUINFO_PATCH}
 
-uv pip install -r requirements.txt
-uv pip install scikit-build ninja
+# Get the system Python binary and site-packages location
+PY_BIN=$(which python3)
+PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages"
+
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" -r requirements.txt
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" scikit-build ninja
 
 
 #TORCH_CXX_FLAGS="-D_GLIBCXX_USE_CXX11_ABI=0" \
@@ -110,7 +115,7 @@ python3 setup.py bdist_wheel --dist-dir /opt
 cd /
 rm -rf /opt/pytorch
 # install the compiled wheel
-uv pip install /opt/torch*.whl
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" /opt/torch*.whl
 python3 -c 'import torch; print(f"PyTorch {torch.__version__} installed successfully")'
 
 # Verify installation in detail

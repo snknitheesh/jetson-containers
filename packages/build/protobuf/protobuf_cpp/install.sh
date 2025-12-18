@@ -18,8 +18,14 @@ apt-get install -y --no-install-recommends \
 rm -rf /var/lib/apt/lists/*
 apt-get clean
 
-uv pip install tzdata
-uv pip install 'setuptools<72'  # setup.py invalid command 'test'
+# Get the system Python binary and site-packages location
+PY_BIN=$(which python3)
+PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages"
+
+# Install dependencies system-wide
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" tzdata
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" 'setuptools<72'  # setup.py invalid command 'test'
 
 cd /tmp
 
@@ -64,7 +70,7 @@ if [ -d "python" ] && [ -f "python/setup.py" ]; then
 	python3 setup.py bdist_wheel --cpp_implementation
 
 	cp dist/*.whl /opt
-	uv pip install /opt/protobuf*.whl
+	uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" /opt/protobuf*.whl
 	cd ..
 else
 	echo "Warning: python directory or setup.py not found, skipping Python bindings build"
