@@ -57,14 +57,19 @@ if [ "$FORCE_BUILD" == "on" ]; then
 	exit 1
 fi
 
+# Get the system Python binary and site-packages location
+PY_BIN=$(which python3)
+PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages"
+
 if [ "$PYTORCH_OFFICIAL_WHL" == "on" ]; then
 	echo "##### 🏢Using official PyTorch 2.10 WHL #####"
-  uv pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cu130
+  uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" torch==2.10.0 --index-url https://download.pytorch.org/whl/cu130
 else
   # on x86_64, install from pytorch nightly server
   # on aarch64, install from the Jetson pypi server ($PIP_INSTALL_URL)
-  uv pip install torch==${TORCH_VERSION} || \
-  uv pip install --prerelease=allow "torch>=${PYTORCH_BUILD_VERSION}.dev,<=${PYTORCH_BUILD_VERSION}"
+  uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" torch==${TORCH_VERSION} || \
+  uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" --prerelease=allow "torch>=${PYTORCH_BUILD_VERSION}.dev,<=${PYTORCH_BUILD_VERSION}"
 fi
 
 # make sure it loads
@@ -74,4 +79,4 @@ python3 -c 'import torch; \
     print(f"CUDA version   : {torch.version.cuda}"); \
     print(f"cuDNN version  : {torch.backends.cudnn.version()}");'
 # PyTorch C++ extensions frequently use ninja parallel builds
-uv pip install scikit-build ninja
+uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" scikit-build ninja

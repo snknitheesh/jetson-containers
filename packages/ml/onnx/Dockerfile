@@ -11,9 +11,12 @@ FROM ${BASE_IMAGE}
 
 ARG ONNX_VERSION
 
-RUN uv pip install onnx || \
-    uv pip install git+https://github.com/onnx/onnx@${ONNX_VERSION} && \
-    uv pip show onnx && \
+RUN set -ex && \
+    PY_BIN=$(which python3) && \
+    PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")') && \
+    SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages" && \
+    uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" onnx || \
+    uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" git+https://github.com/onnx/onnx@${ONNX_VERSION} && \
     python3 -c 'import onnx; print(onnx.__version__)'
 
 # error introduced by https://github.com/onnx/onnx/pull/5777 results in python protobuf mismatch

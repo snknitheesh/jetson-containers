@@ -41,7 +41,10 @@ ENV TORCH_NVCC_FLAGS="-Xfatbin -compress-all -compress-mode=balance"
 # Conditional installation based on FORCE_BUILD
 RUN if [ "${FORCE_BUILD}" = "on" ]; then \
         echo "Installing PyTorch build dependencies..." && \
-        uv pip install \
+        PY_BIN=$(which python3) && \
+        PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")') && \
+        SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages" && \
+        uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" \
             scikit-build \
             ninja \
             'cmake<4' \
@@ -66,7 +69,10 @@ COPY requirements.txt requirements-build.txt /tmp/
 # Conditional requirements installation
 RUN if [ "${FORCE_BUILD}" = "on" ]; then \
         echo "Installing requirements.txt..." && \
-        uv pip install -r /tmp/requirements.txt \
+        PY_BIN=$(which python3) && \
+        PY_VERSION_MAJOR_MINOR=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")') && \
+        SITE_PACKAGES="/usr/local/lib/python${PY_VERSION_MAJOR_MINOR}/site-packages" && \
+        uv pip install --python "${PY_BIN}" --target "${SITE_PACKAGES}" -r /tmp/requirements.txt \
             && rm -rf ~/.cache/pip \
             && rm /tmp/requirements.txt; \
     else \
